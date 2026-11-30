@@ -167,7 +167,54 @@
     }));
 
     buildSlides();
-    activate(0);
+    startWhenReady();
+  }
+
+  // ======= ROBUSTEZ CONTRA FALHA DE CONEXÃO =======
+  // Antes: se uma imagem falhava ao baixar (Wi-Fi oscilou), o slide ficava
+  // PRETO até a próxima recarga (30 min). Agora:
+  //  - imagem que falhou é pulada na apresentação;
+  //  - e é baixada de novo sozinha a cada RETRY_MS até dar certo.
+  const RETRY_MS = 30000;
+
+  function loadImage(s, div) {
+    const img = div.querySelector("img");
+    s.fails = 0;
+    img.onload = () => {
+      if (s.fails > 0) console.log("Imagem recuperada: " + s.src);
+      s.fails = 0;
+    };
+    img.onerror = () => {
+      s.fails++;
+      // mostra o aviso só na 1ª falha, pra não ficar piscando na TV
+      if (s.fails === 1) flashError("Falha ao baixar " + s.src + " - pulando e tentando de novo");
+      else console.warn("Ainda falhando (" + s.fails + "x): " + s.src);
+      setTimeout(() => { img.src = s.src + "?retry=" + Date.now(); }, RETRY_MS);
+    };
+    img.src = s.src;
+  }
+
+  function isPlayable(i) {
+    const s = slides[i];
+    if (s.type === "video") return !s.broken;
+    const img = slideEls[i].querySelector("img");
+    return img.complete && img.naturalWidth > 0;
+  }
+
+  function nextPlayable(from) {
+    for (let k = 1; k <= slides.length; k++) {
+      const i = (from + k) % slides.length;
+      if (isPlayable(i)) return i;
+    }
+    return -1;
+  }
+
+  // espera ter pelo menos um slide pronto antes de começar
+  function startWhenReady() {
+    const first = nextPlayable(slides.length - 1); // começa testando o índice 0
+    if (first === -1) { setTimeout(startWhenReady, 1000); return; }
+    current = first;
+    activate(first);
   }
 
   function buildSlides() {
@@ -188,10 +235,10 @@
         media.preload = "none";
       } else {
         media = document.createElement("img");
-        media.src = s.src;
       }
       div.appendChild(media);
       stage.appendChild(div);
+      if (s.type === "image") loadImage(s, div);
       return div;
     });
   }
@@ -273,11 +320,37 @@
     }
   }
 
-  function advance() {
-    const prev = current;
-    current = (current + 1) % slideEls.length;
-    activate(current);
-    deactivate(prev);
+  let advancing = false;
+  async function advance() {
+    if (advancing) return; // evita avanço duplo (fim do vídeo + trava de segurança)
+    advancing = true;
+    try {
+      const prev = current;
+      const next = nextPlayable(prev);
+
+      // nenhum outro slide pronto (ou só existe um): fica no atual e tenta de novo depois
+      if (next === -1 || next === prev) {
+        const div = slideEls[prev];
+        if (div._timer) clearTimeout(div._timer);
+        div._timer = setTimeout(advance, slides[prev].duration || DEFAULT_DURATION);
+        return;
+      }
+
+      // garante que a imagem já está decodificada antes do fade (evita piscar preto)
+      if (slides[next].type === "image") {
+        const img = slideEls[next].querySelector("img");
+        await Promise.race([
+          img.decode().catch(() => {}),
+          new Promise((r) => setTimeout(r, 3000)),
+        ]);
+      }
+
+      current = next;
+      activate(next);
+      deactivate(prev);
+    } finally {
+      advancing = false;
+    }
   }
 
   // relógio (opcional, ajuda a mostrar que a tela está "viva")
@@ -291,9 +364,32 @@
   setInterval(tickClock, 1000 * 30);
 
   // recarrega a página sozinha de tempos em tempos,
-  // assim, se você atualizar as imagens no Netlify, a TV pega a versão nova
+  // assim, se você atualizar as imagens no GitHub, a TV pega a versão nova
   // sem precisar mexer no Raspberry Pi.
-  setTimeout(() => location.reload(), 1000 * 60 * 30); // 30 minutos
+  // Só recarrega se o site estiver respondendo; senão continua mostrando o que
+  // já tem e tenta de novo em 1 minuto (antes recarregava mesmo sem internet).
+  const RELOAD_MS = 1000 * 60 * 30; // 30 minutos
+  async function siteOnline() {
+    try {
+      const r = await fetch("index.html?ping=" + Date.now(), { method: "HEAD", cache: "no-store" });
+      return r.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+  function scheduleReload(ms) {
+    setTimeout(async () => {
+      if (await siteOnline()) location.reload();
+      else { console.warn("Sem conexão - adiando recarga"); scheduleReload(60000); }
+    }, ms);
+  }
+  scheduleReload(RELOAD_MS);
+
+  // cache offline: guarda as imagens no próprio aparelho (ver sw.js).
+  // Se a internet cair, a TV continua mostrando a última versão baixada.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW não registrado:", e));
+  }
 </script>
 
 </body>
