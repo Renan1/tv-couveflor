@@ -1,0 +1,74 @@
+{
+  "versao": 1,
+  "atualizado": "2026-11-30T22:25:56.596Z",
+  "padrao": 18,
+  "slides": [
+    {
+      "arquivo": "conteudo/01.png",
+      "ativo": true
+    },
+    {
+      "arquivo": "conteudo/02.png",
+      "ativo": true
+    },
+    {
+      "arquivo": "conteudo/03.png",
+      "ativo": true
+    },
+    {
+      "arquivo": "conteudo/04.png",
+      "ativo": true,
+      "tempo": 10
+    },
+    {
+      "arquivo": "conteudo/05.png",
+      "ativo": true,
+      "tempo": 20
+    },
+    {
+      "arquivo": "conteudo/06.png",
+      "ativo": true,
+      "tempo": 10
+    },
+    {
+      "arquivo": "conteudo/07.png",
+      "ativo": true,
+      "tempo": 15
+    },
+    {
+      "arquivo": "conteudo/08.png",
+      "ativo": true,
+      "tempo": 15
+    },
+    {
+      "arquivo": "conteudo/09.png",
+      "ativo": true,
+      "tempo": 15
+    },
+    {
+      "arquivo": "conteudo/10.png",
+      "ativo": true,
+      "tempo": 15
+    },
+    {
+      "arquivo": "conteudo/11.png",
+      "ativo": true
+    },
+    {
+      "arquivo": "conteudo/12.png",
+      "ativo": true
+    },
+    {
+      "arquivo": "conteudo/13.png",
+      "ativo": true
+    },
+    {
+      "arquivo": "conteudo/14.png",
+      "ativo": true
+    },
+    {
+      "arquivo": "conteudo/15.png",
+      "ativo": true
+    }
+  ]
+}
