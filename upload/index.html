@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Gestor da TV - Couve Flor</title>
+<style>
+  :root {
+    --verde: #2f7d32;
+    --verde-escuro: #1f5a22;
+    --verde-claro: #e8f3e8;
+    --texto: #1d2320;
+    --cinza: #6b736e;
+    --borda: #dde3df;
+    --fundo: #f5f7f5;
+    --vermelho: #b3261e;
+    --amarelo: #8a6100;
+    --amarelo-fundo: #fff4d6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fundo); color: var(--texto);
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 15px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    background: #fff; border-bottom: 1px solid var(--borda);
+    padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 18px; margin: 0; flex: 1; min-width: 200px; }
+  header h1 small { display: block; font-weight: 400; color: var(--cinza); font-size: 13px; margin-top: 2px; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px; }
+  button, .btn {
+    font: inherit; border: 1px solid var(--borda); background: #fff; color: var(--texto);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; text-decoration: none; display: inline-block;
+  }
+  button:hover, .btn:hover { border-color: var(--cinza); }
+  button.primary { background: var(--verde); color: #fff; border-color: var(--verde); font-weight: 600; }
+  button.primary:hover { background: var(--verde-escuro); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.link { border: none; background: none; color: var(--cinza); padding: 6px 8px; }
+  button.icon { padding: 6px 9px; line-height: 1; }
+  button.danger { color: var(--vermelho); }
+  input[type=number], input[type=date], input[type=time], input[type=password], input[type=text] {
+    font: inherit; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 6px; background: #fff;
+  }
+  input[type=number] { width: 70px; }
+
+  .card { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .muted { color: var(--cinza); }
+  #status { font-size: 13px; color: var(--cinza); }
+  #status.erro { color: var(--vermelho); }
+  #status.ok { color: var(--verde); }
+
+  /* login */
+  #login ol { padding-left: 20px; line-height: 1.6; }
+  #login code { background: var(--fundo); padding: 1px 5px; border-radius: 4px; }
+  #login .row { display: flex; gap: 8px; margin-top: 12px; }
+  #login input { flex: 1; }
+
+  /* barra de ferramentas */
+  .toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .toolbar label { display: flex; align-items: center; gap: 6px; }
+  #resumo { margin-left: auto; font-size: 13px; }
+
+  /* área de soltar arquivos */
+  #drop {
+    border: 2px dashed var(--borda); border-radius: 12px; padding: 22px; text-align: center;
+    background: #fff; cursor: pointer; margin-bottom: 16px; transition: .15s;
+  }
+  #drop:hover, #drop.over { border-color: var(--verde); background: var(--verde-claro); }
+  #drop strong { display: block; font-size: 16px; margin-bottom: 4px; }
+
+  /* lista de slides */
+  .slide {
+    background: #fff; border: 1px solid var(--borda); border-radius: 12px; margin-bottom: 10px;
+    display: grid; grid-template-columns: 28px 36px 160px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px;
+  }
+  .slide.off { opacity: .55; }
+  .slide.dragging { opacity: .3; }
+  .slide.drop-before { box-shadow: 0 -3px 0 var(--verde); }
+  .handle { cursor: grab; color: var(--cinza); font-size: 20px; text-align: center; user-select: none; }
+  .num { font-weight: 700; color: var(--cinza); text-align: center; }
+  .thumb { width: 160px; height: 90px; border-radius: 6px; background: #111; object-fit: cover; display: block; }
+  .info { min-width: 0; }
+  .info .nome { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .info .linha { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .badges { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-left: 6px; vertical-align: middle; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; background: var(--fundo); color: var(--cinza); }
+  .badge.novo { background: var(--verde-claro); color: var(--verde-escuro); }
+  .badge.aviso { background: var(--amarelo-fundo); color: var(--amarelo); }
+  .acoes { display: flex; gap: 4px; }
+
+  /* liga/desliga */
+  .switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; }
+  .switch .trilho { width: 38px; height: 22px; background: #c9d0cc; border-radius: 11px; position: relative; transition: .15s; }
+  .switch .trilho::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .15s; }
+  .switch input:checked + .trilho { background: var(--verde); }
+  .switch input:checked + .trilho::after { left: 19px; }
+  .switch input:focus-visible + .trilho { outline: 2px solid var(--verde-escuro); outline-offset: 2px; }
+
+  /* agenda */
+  .agenda { grid-column: 3 / -1; background: var(--fundo); border-radius: 8px; padding: 12px 14px; display: none; }
+  .agenda.aberta { display: block; }
+  .agenda .grupo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .agenda .grupo:last-child { margin-bottom: 0; }
+  .agenda .rotulo { width: 70px; font-size: 13px; color: var(--cinza); }
+  .dias { display: inline-flex; gap: 4px; }
+  .dias button { width: 34px; padding: 5px 0; font-size: 13px; }
+  .dias button.on { background: var(--verde); color: #fff; border-color: var(--verde); }
+
+  #vazio { text-align: center; padding: 30px; }
+  #progresso { display: none; }
+  #progresso.on { display: block; }
+  .barra { height: 8px; background: var(--fundo); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .barra div { height: 100%; width: 0; background: var(--verde); transition: width .2s; }
+
+  @media (max-width: 680px) {
+    .slide { grid-template-columns: 28px 1fr auto; }
+    .slide .num { display: none; }
+    .slide .thumb { width: 100%; height: auto; aspect-ratio: 16/9; grid-column: 2 / -1; }
+    .slide .info { grid-column: 1 / -1; }
+    .slide .acoes { grid-column: 1 / -1; justify-content: flex-end; }
+    .agenda { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Gestor da TV - Couve Flor<small id="status">Carregando...</small></h1>
+  <a class="btn" href="../" target="_blank" rel="noopener">Ver a TV ↗</a>
+  <button id="btnPublicar" class="primary" disabled>Publicar alterações</button>
+  <button id="btnSair" class="link" hidden>Sair</button>
+</header>
+
+<main>
+  <!-- tela de acesso (só na primeira vez em cada computador/celular) -->
+  <section id="login" class="card" hidden>
+    <h2 style="margin-top:0">Primeiro acesso neste aparelho</h2>
+    <p>O gestor grava as mudanças direto no GitHub. Para isso ele precisa de uma <strong>chave de acesso</strong> sua, criada uma única vez:</p>
+    <ol>
+      <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Settings → Fine-grained tokens → Generate new token</a> (logado na sua conta).</li>
+      <li><strong>Token name:</strong> <code>Gestor TV</code> · <strong>Expiration:</strong> 1 ano.</li>
+      <li><strong>Repository access:</strong> <em>Only select repositories</em> → <code>tv-couveflor</code>.</li>
+      <li><strong>Permissions → Repository permissions → Contents:</strong> <em>Read and write</em>.</li>
+      <li>Clique em <strong>Generate token</strong>, copie a chave (começa com <code>github_pat_</code>) e cole aqui.</li>
+    </ol>
+    <p class="muted">A chave fica guardada só neste navegador. Ela nunca vai para o site nem para o repositório. Para tirar deste aparelho, clique em "Sair".</p>
+    <div class="row">
+      <input id="tokenInput" type="password" placeholder="github_pat_..." autocomplete="off">
+      <button id="btnEntrar" class="primary">Entrar</button>
+    </div>
+  </section>
+
+  <!-- gestor -->
+  <section id="app" hidden>
+    <div class="card toolbar">
+      <label>Tempo padrão <input id="padrao" type="number" min="3" max="600" step="1"> segundos</label>
+      <span id="resumo" class="muted"></span>
+    </div>
+
+    <div id="drop" tabindex="0" role="button">
+      <strong>Arraste imagens ou vídeos aqui</strong>
+      <span class="muted">ou clique para escolher. Imagens são reduzidas para 1920×1080 automaticamente. Vídeos: MP4 H.264, até 25 MB.</span>
+      <input id="fileInput" type="file" accept="image/*,video/mp4,video/webm" multiple hidden>
+    </div>
+
+    <div id="progresso" class="card">
+      <span id="progressoTexto">Publicando...</span>
+      <div class="barra"><div id="progressoBarra"></div></div>
+    </div>
+
+    <div id="lista"></div>
+    <div id="vazio" class="card muted" hidden>Nenhum slide ainda. Adicione imagens acima.</div>
+  </section>
+</main>
+
+<script>
+  // ======= CONFIGURAÇÃO =======
+  const OWNER = "Renan1";
+  const REPO = "tv-couveflor";
+  const BRANCH = "main";
+  const PLAYLIST_PATH = "playlist.json";
+  const FOLDER = "conteudo/";
+  const MAX_W = 1920, MAX_H = 1080, JPEG_QUALITY = 0.85;
+  const MAX_VIDEO_MB = 25;
+  const IMAGE_EXT = ["jpg", "jpeg", "png", "webp", "gif"];
+  const VIDEO_EXT = ["mp4", "webm", "mov", "m4v"];
+  const API = "https://api.github.com/repos/" + OWNER + "/" + REPO;
+  const RAW = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/";
+  const TOKEN_KEY = "tvcf_token";
+  const DIAS = ["D", "S", "T", "Q", "Q", "S", "S"];
+  const DIAS_NOME = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+  // ======= ESTADO =======
+  let token = localStorage.getItem(TOKEN_KEY) || "";
+  let itens = [];          // slides na ordem: {arquivo, tempo, ativo, inicio, fim, dias, horaInicio, horaFim, _novo?, _preview?}
+  let excluidos = [];      // arquivos já publicados que serão apagados no próximo "Publicar"
+  let padrao = 18;
+  let alterado = false;
+  let publicando = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  function setStatus(msg, tipo) {
+    const el = $("status");
+    el.textContent = msg;
+    el.className = tipo || "";
+  }
+
+  function marcarAlterado() {
+    alterado = true;
+    $("btnPublicar").disabled = publicando;
+    setStatus("Há alterações não publicadas. A TV só muda depois de clicar em \"Publicar alterações\".");
+  }
+
+  window.addEventListener("beforeunload", (e) => {
+    if (alterado) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  // ======= GITHUB API =======
+  async function gh(path, opts = {}) {
+    const r = await fetch(API + path, {
+      method: opts.method || "GET",
+      headers: Object.assign({
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      }, opts.body ? { "Content-Type": "application/json" } : {}, opts.headers || {}),
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      cache: "no-store",
+    });
+    if (opts.allow404 && r.status === 404) return null;
+    if (!r.ok) {
+      let msg = r.status + "";
+      try { const j = await r.json(); if (j.message) msg += " - " + j.message; } catch (e) {}
+      const err = new Error(msg);
+      err.status = r.status;
+      throw err;
+    }
+    if (opts.raw) return r.text();
+    return r.status === 204 ? null : r.json();
+  }
+
+  function explicarErro(e) {
+    if (e.status === 401) return "Chave de acesso inválida ou vencida. Clique em \"Sair\" e cadastre uma nova.";
+    if (e.status === 403 || e.status === 404) return "A chave não tem permissão no repositório " + REPO + " (precisa de Contents: Read and write).";
+    if (e.status === 409 || e.status === 422) return "O repositório mudou enquanto você editava. Recarregue a página e refaça a alteração.";
+    if (e instanceof TypeError) return "Sem conexão com o GitHub. Confira a internet e tente de novo.";
+    return "Erro: " + e.message;
+  }
+
+  // ======= CARREGAR =======
+  async function carregar() {
+    setStatus("Carregando slides do GitHub...");
+    const repo = await gh("");
+    if (!repo.permissions || !repo.permissions.push) {
+      const err = new Error("sem permissão de escrita"); err.status = 403; throw err;
+    }
+
+    const [plTexto, pasta] = await Promise.all([
+      gh("/contents/" + PLAYLIST_PATH + "?ref=" + BRANCH, { raw: true, allow404: true, headers: { Accept: "application/vnd.github.raw+json" } }),
+      gh("/contents/" + FOLDER.replace(/\/$/, "") + "?ref=" + BRANCH, { allow404: true }),
+    ]);
+
+    const arquivosNaPasta = (pasta || [])
+      .filter((f) => f.type === "file" && ehMidia(f.path))
+      .map((f) => f.path)
+      .sort();
+
+    if (plTexto) {
+      const pl = JSON.parse(plTexto);
+      padrao = Number(pl.padrao) || 18;
+      itens = (pl.slides || []).filter((s) => arquivosNaPasta.includes(s.arquivo));
+      // arquivos que estão na pasta mas não na lista (ex.: subidos direto pelo GitHub)
+      const naLista = new Set(itens.map((s) => s.arquivo));
+      const soltos = arquivosNaPasta.filter((p) => !naLista.has(p));
+      soltos.forEach((p) => itens.push({ arquivo: p, ativo: false, _solto: true }));
+      if (soltos.length) marcarAlterado();
+      setStatus(soltos.length
+        ? soltos.length + " arquivo(s) encontrado(s) fora da lista foram adicionados no fim, desligados."
+        : "Tudo em dia com o que está publicado.", soltos.length ? "" : "ok");
+    } else {
+      // primeira vez: monta a lista a partir dos arquivos numerados que já existem
+      padrao = 18;
+      itens = arquivosNaPasta.map((p) => ({ arquivo: p, ativo: true }));
+      marcarAlterado();
+      setStatus("Primeiro uso: a lista foi montada com os " + itens.length + " arquivos atuais. Ajuste e clique em \"Publicar alterações\".");
+    }
+    $("padrao").value = padrao;
+    render();
+  }
+
+  function ehMidia(p) {
+    const ext = p.split(".").pop().toLowerCase();
+    return IMAGE_EXT.includes(ext) || VIDEO_EXT.includes(ext);
+  }
+  function ehVideo(p) { return VIDEO_EXT.includes(p.split(".").pop().toLowerCase()); }
+
+  // ======= AGENDA (mesma regra da TV) =======
+  function noHorario(a, now) {
+    const pad = (n) => String(n).padStart(2, "0");
+    const hoje = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+    if (a.inicio && hoje < a.inicio) return "ainda não começou";
+    if (a.fim && hoje > a.fim) return "expirado";
+    if (Array.isArray(a.dias) && a.dias.length > 0 && a.dias.length < 7 && !a.dias.includes(now.getDay())) return "não passa hoje";
+    const hora = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    if (a.horaInicio && a.horaFim) {
+      const dentro = a.horaInicio <= a.horaFim
+        ? hora >= a.horaInicio && hora < a.horaFim
+        : hora >= a.horaInicio || hora < a.horaFim;
+      if (!dentro) return "fora do horário agora";
+    } else if (a.horaInicio && hora < a.horaInicio) return "fora do horário agora";
+    else if (a.horaFim && hora >= a.horaFim) return "fora do horário agora";
+    return null;
+  }
+
+  function temAgenda(s) {
+    return !!(s.inicio || s.fim || s.horaInicio || s.horaFim || (Array.isArray(s.dias) && s.dias.length > 0 && s.dias.length < 7));
+  }
+
+  function resumoAgenda(s) {
+    const partes = [];
+    const br = (d) => d.split("-").reverse().join("/");
+    if (s.inicio && s.fim) partes.push(br(s.inicio) + " a " + br(s.fim));
+    else if (s.inicio) partes.push("a partir de " + br(s.inicio));
+    else if (s.fim) partes.push("até " + br(s.fim));
+    if (Array.isArray(s.dias) && s.dias.length > 0 && s.dias.length < 7) {
+      partes.push(s.dias.slice().sort().map((d) => DIAS_NOME[d].slice(0, 3)).join(", "));
+    }
+    if (s.horaInicio || s.horaFim) partes.push((s.horaInicio || "00:00") + "–" + (s.horaFim || "24:00"));
+    return partes.join(" · ");
+  }
+
+  // ======= DESENHAR A LISTA =======
+  function render() {
+    const lista = $("lista");
+    lista.innerHTML = "";
+    $("vazio").hidden = itens.length > 0;
+
+    itens.forEach((s, i) => lista.appendChild(linha(s, i)));
+
+    const ativos = itens.filter((s) => s.ativo !== false);
+    const agora = ativos.filter((s) => !noHorario(s, new Date()));
+    const totalSeg = agora.reduce((t, s) => t + (Number(s.tempo) || padrao), 0);
+    const min = Math.floor(totalSeg / 60), seg = totalSeg % 60;
+    $("resumo").textContent =
+      ativos.length + " ligado(s) · " + agora.length + " passando agora · volta completa ≈ " +
+      (min ? min + " min " : "") + seg + " s";
+  }
+
+  function linha(s, i) {
+    const el = document.createElement("div");
+    el.className = "slide" + (s.ativo === false ? " off" : "");
+    el.dataset.index = i;
+
+    // alça de arrastar
+    const handle = document.createElement("div");
+    handle.className = "handle";
+    handle.textContent = "⠿";
+    handle.title = "Arraste para mudar a ordem";
+    el.appendChild(handle);
+    ligarArrastar(el, handle, i);
+
+    const num = document.createElement("div");
+    num.className = "num";
+    num.textContent = i + 1;
+    el.appendChild(num);
+
+    // miniatura
+    let thumb;
+    const src = s._preview || ("../" + s.arquivo);
+    if (ehVideo(s.arquivo)) {
+      thumb = document.createElement("video");
+      thumb.muted = true;
+      thumb.preload = "metadata";
+      thumb.src = src + (s._preview ? "" : "#t=0.5");
+    } else {
+      thumb = document.createElement("img");
+      thumb.loading = "lazy";
+      thumb.alt = "";
+      thumb.src = src;
+      // arquivo recém-publicado pode ainda não estar no site: busca no GitHub
+      thumb.onerror = () => { if (!thumb.dataset.fb) { thumb.dataset.fb = 1; thumb.src = RAW + s.arquivo; } };
+    }
+    thumb.className = "thumb";
+    el.appendChild(thumb);
+
+    // informações e controles
+    const info = document.createElement("div");
+    info.className = "info";
+
+    const nome = document.createElement("div");
+    nome.className = "nome";
+    nome.textContent = s._nomeOriginal || s.arquivo.replace(FOLDER, "");
+    nome.title = s.arquivo;
+    const badges = document.createElement("span");
+    badges.className = "badges";
+    const addBadge = (txt, cls) => {
+      const b = document.createElement("span");
+      b.className = "badge " + (cls || "");
+      b.textContent = txt;
+      badges.appendChild(b);
+    };
+    if (ehVideo(s.arquivo)) addBadge("vídeo");
+    if (s._novo) addBadge("novo", "novo");
+    if (s._solto) addBadge("fora da lista", "aviso");
+    const motivo = s.ativo !== false ? noHorario(s, new Date()) : null;
+    if (motivo) addBadge(motivo, "aviso");
+    nome.appendChild(badges);
+    info.appendChild(nome);
+
+    const l = document.createElement("div");
+    l.className = "linha";
+
+    // liga/desliga
+    const sw = document.createElement("label");
+    sw.className = "switch";
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = s.ativo !== false;
+    chk.onchange = () => { s.ativo = chk.checked; delete s._solto; marcarAlterado(); render(); };
+    const trilho = document.createElement("span");
+    trilho.className = "trilho";
+    const swTxt = document.createElement("span");
+    swTxt.textContent = chk.checked ? "Ligado" : "Desligado";
+    sw.append(chk, trilho, swTxt);
+    l.appendChild(sw);
+
+    // tempo
+    const tLabel = document.createElement("label");
+    const tInput = document.createElement("input");
+    tInput.type = "number";
+    tInput.min = 3; tInput.max = 600; tInput.step = 1;
+    tInput.placeholder = padrao;
+    tInput.value = s.tempo || "";
+    tInput.title = ehVideo(s.arquivo)
+      ? "Tempo mínimo na tela. O vídeo sempre toca até o fim."
+      : "Vazio = usa o tempo padrão";
+    tInput.onchange = () => {
+      const v = parseInt(tInput.value, 10);
+      if (v >= 3) s.tempo = v; else { delete s.tempo; tInput.value = ""; }
+      marcarAlterado(); render();
+    };
+    tLabel.append(ehVideo(s.arquivo) ? "Mínimo " : "Tempo ", tInput, " s");
+    l.appendChild(tLabel);
+
+    // agenda
+    const bAgenda = document.createElement("button");
+    bAgenda.className = "link";
+    bAgenda.textContent = temAgenda(s) ? "🗓 " + resumoAgenda(s) : "🗓 Agendar";
+    l.appendChild(bAgenda);
+
+    info.appendChild(l);
+    el.appendChild(info);
+
+    // ações
+    const acoes = document.createElement("div");
+    acoes.className = "acoes";
+    const bCima = botao("↑", "Subir", () => mover(i, i - 1));
+    bCima.disabled = i === 0;
+    const bBaixo = botao("↓", "Descer", () => mover(i, i + 1));
+    bBaixo.disabled = i === itens.length - 1;
+    const bDel = botao("✕", "Excluir", () => excluir(i));
+    bDel.classList.add("danger");
+    acoes.append(bCima, bBaixo, bDel);
+    el.appendChild(acoes);
+
+    // painel da agenda
+    const ag = painelAgenda(s);
+    if (s._agendaAberta) ag.classList.add("aberta");
+    bAgenda.onclick = () => { s._agendaAberta = !s._agendaAberta; ag.classList.toggle("aberta"); };
+    el.appendChild(ag);
+
+    return el;
+  }
+
+  function botao(txt, titulo, fn) {
+    const b = document.createElement("button");
+    b.className = "icon";
+    b.textContent = txt;
+    b.title = titulo;
+    b.setAttribute("aria-label", titulo);
+    b.onclick = fn;
+    return b;
+  }
+
+  function painelAgenda(s) {
+    const ag = document.createElement("div");
+    ag.className = "agenda";
+
+    const campo = (tipo, chave) => {
+      const inp = document.createElement("input");
+      inp.type = tipo;
+      inp.value = s[chave] || "";
+      inp.onchange = () => {
+        if (inp.value) s[chave] = inp.value; else delete s[chave];
+        marcarAlterado(); render();
+      };
+      return inp;
+    };
+    const grupo = (rotulo, ...filhos) => {
+      const g = document.createElement("div");
+      g.className = "grupo";
+      const r = document.createElement("span");
+      r.className = "rotulo";
+      r.textContent = rotulo;
+      g.append(r, ...filhos);
+      return g;
+    };
+
+    ag.appendChild(grupo("Período", "de", campo("date", "inicio"), "até", campo("date", "fim")));
+
+    const dias = document.createElement("span");
+    dias.className = "dias";
+    const sel = Array.isArray(s.dias) && s.dias.length ? s.dias : [0, 1, 2, 3, 4, 5, 6];
+    DIAS.forEach((letra, d) => {
+      const b = document.createElement("button");
+      b.textContent = letra;
+      b.title = DIAS_NOME[d];
+      b.setAttribute("aria-pressed", sel.includes(d));
+      if (sel.includes(d)) b.classList.add("on");
+      b.onclick = () => {
+        let atual = Array.isArray(s.dias) && s.dias.length ? s.dias.slice() : [0, 1, 2, 3, 4, 5, 6];
+        atual = atual.includes(d) ? atual.filter((x) => x !== d) : atual.concat(d).sort();
+        if (atual.length === 0 || atual.length === 7) delete s.dias; else s.dias = atual;
+        marcarAlterado(); render();
+      };
+      dias.appendChild(b);
+    });
+    ag.appendChild(grupo("Dias", dias));
+    ag.appendChild(grupo("Horário", "das", campo("time", "horaInicio"), "às", campo("time", "horaFim")));
+
+    const limpar = document.createElement("button");
+    limpar.className = "link";
+    limpar.textContent = "Tirar agendamento (passa sempre)";
+    limpar.onclick = () => {
+      ["inicio", "fim", "dias", "horaInicio", "horaFim"].forEach((k) => delete s[k]);
+      marcarAlterado(); render();
+    };
+    ag.appendChild(grupo("", limpar));
+    return ag;
+  }
+
+  // ======= ORDEM =======
+  function mover(de, para) {
+    if (para < 0 || para >= itens.length || de === para) return;
+    const [x] = itens.splice(de, 1);
+    itens.splice(para, 0, x);
+    marcarAlterado(); render();
+  }
+
+  let arrastando = null;
+  function ligarArrastar(el, handle, i) {
+    handle.addEventListener("mousedown", () => { el.draggable = true; });
+    handle.addEventListener("touchstart", () => { el.draggable = true; }, { passive: true });
+    el.addEventListener("dragstart", (e) => {
+      arrastando = i;
+      el.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(i));
+    });
+    el.addEventListener("dragend", () => {
+      el.draggable = false;
+      arrastando = null;
+      document.querySelectorAll(".slide").forEach((x) => x.classList.remove("dragging", "drop-before"));
+    });
+    el.addEventListener("dragover", (e) => {
+      if (arrastando === null) return;
+      e.preventDefault();
+      document.querySelectorAll(".drop-before").forEach((x) => x.classList.remove("drop-before"));
+      el.classList.add("drop-before");
+    });
+    el.addEventListener("drop", (e) => {
+      if (arrastando === null) return;
+      e.preventDefault();
+      const de = arrastando;
+      mover(de, de < i ? i - 1 : i);
+    });
+  }
+
+  // ======= EXCLUIR =======
+  function excluir(i) {
+    const s = itens[i];
+    const nome = s._nomeOriginal || s.arquivo.replace(FOLDER, "");
+    if (!confirm("Excluir \"" + nome + "\" da TV?\n\nO arquivo será apagado do site quando você publicar.\nSe só quiser parar de mostrar por um tempo, use o botão Ligado/Desligado.")) return;
+    itens.splice(i, 1);
+    if (s._novo) { if (s._preview) URL.revokeObjectURL(s._preview); }
+    else excluidos.push(s.arquivo);
+    marcarAlterado(); render();
+  }
+
+  // ======= ADICIONAR ARQUIVOS =======
+  const drop = $("drop");
+  drop.onclick = () => $("fileInput").click();
+  drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fileInput").click(); } };
+  $("fileInput").onchange = (e) => { adicionar(e.target.files); e.target.value = ""; };
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => {
+    if (arrastando !== null) return;
+    e.preventDefault(); drop.classList.add("over");
+  }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("over")));
+  // arquivo solto em qualquer lugar da página entra na lista (em vez de o navegador abrir o arquivo)
+  document.addEventListener("dragover", (e) => { if (arrastando === null) e.preventDefault(); });
+  document.addEventListener("drop", (e) => {
+    if (arrastando !== null) return;
+    e.preventDefault();
+    if (!$("app").hidden && e.dataTransfer.files.length) adicionar(e.dataTransfer.files);
+  });
+
+  function nomeSeguro(nome) {
+    return nome.replace(/\.[^.]+$/, "")
+      .normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+      .slice(0, 30) || "slide";
+  }
+
+  function carimbo() {
+    const d = new Date(), p = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+
+  let contadorNovo = 0;
+  async function adicionar(files) {
+    const lista = Array.from(files || []);
+    for (const f of lista) {
+      try {
+        const ext = (f.name.split(".").pop() || "").toLowerCase();
+        const base = FOLDER + carimbo() + "-" + (++contadorNovo) + "-" + nomeSeguro(f.name);
+        if (f.type.startsWith("video/") || VIDEO_EXT.includes(ext)) {
+          if (f.size > MAX_VIDEO_MB * 1024 * 1024) {
+            alert("\"" + f.name + "\" tem " + (f.size / 1048576).toFixed(1) + " MB. O limite é " + MAX_VIDEO_MB + " MB.\nReduza o vídeo (1080p, H.264) e tente de novo.");
+            continue;
+          }
+          const vext = ext === "webm" ? "webm" : "mp4";
+          itens.push({ arquivo: base + "." + vext, ativo: true, _novo: f, _preview: URL.createObjectURL(f), _nomeOriginal: f.name });
+        } else if (f.type.startsWith("image/") || IMAGE_EXT.includes(ext)) {
+          if (ext === "gif" || f.type === "image/gif") {
+            if (!confirm("\"" + f.name + "\" é um GIF. Na TV ele vai aparecer PARADO (GIF animado trava o Raspberry).\n\nPara animação, converta para MP4 (ex.: ezgif.com/gif-to-mp4).\n\nAdicionar como imagem parada?")) continue;
+          }
+          setStatus("Preparando " + f.name + "...");
+          const blob = await reduzirImagem(f);
+          itens.push({ arquivo: base + ".jpg", ativo: true, _novo: blob, _preview: URL.createObjectURL(blob), _nomeOriginal: f.name });
+        } else {
+          alert("\"" + f.name + "\" não é imagem nem vídeo suportado.");
+          continue;
+        }
+        marcarAlterado();
+        render();
+      } catch (e) {
+        console.error(e);
+        alert("Não consegui abrir \"" + f.name + "\": " + e.message);
+      }
+    }
+    // rola até o fim para mostrar o que entrou
+    if (lista.length) window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  }
+
+  // reduz para no máximo 1920x1080 (mantendo proporção) e salva como JPEG
+  async function reduzirImagem(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error("imagem inválida ou formato não suportado"));
+        im.src = url;
+      });
+      const escala = Math.min(1, MAX_W / img.naturalWidth, MAX_H / img.naturalHeight);
+      const w = Math.round(img.naturalWidth * escala), h = Math.round(img.naturalHeight * escala);
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      return await new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("falha ao converter")), "image/jpeg", JPEG_QUALITY));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function paraBase64(blob) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(",")[1]);
+      r.onerror = () => rej(r.error);
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // ======= PUBLICAR (um único commit com tudo) =======
+  function montarPlaylist() {
+    return {
+      versao: 1,
+      atualizado: new Date().toISOString(),
+      padrao: padrao,
+      slides: itens.map((s) => {
+        const o = { arquivo: s.arquivo, ativo: s.ativo !== false };
+        ["tempo", "inicio", "fim", "dias", "horaInicio", "horaFim"].forEach((k) => {
+          if (s[k] !== undefined && s[k] !== "") o[k] = s[k];
+        });
+        return o;
+      }),
+    };
+  }
+
+  function progresso(txt, pct) {
+    $("progresso").classList.add("on");
+    $("progressoTexto").textContent = txt;
+    $("progressoBarra").style.width = Math.round(pct) + "%";
+  }
+
+  async function publicar() {
+    if (publicando) return;
+    publicando = true;
+    $("btnPublicar").disabled = true;
+    try {
+      const novos = itens.filter((s) => s._novo);
+      const passos = novos.length + 4;
+      let feito = 0;
+      const passo = (txt) => progresso(txt, (++feito / passos) * 100);
+
+      passo("Conferindo o repositório...");
+      const ref = await gh("/git/ref/heads/" + BRANCH);
+      const commitAtual = await gh("/git/commits/" + ref.object.sha);
+
+      const tree = [];
+      for (const s of novos) {
+        passo("Enviando " + (s._nomeOriginal || s.arquivo) + "...");
+        const blob = await gh("/git/blobs", { method: "POST", body: { content: await paraBase64(s._novo), encoding: "base64" } });
+        tree.push({ path: s.arquivo, mode: "100644", type: "blob", sha: blob.sha });
+      }
+      for (const p of excluidos) tree.push({ path: p, mode: "100644", type: "blob", sha: null });
+      tree.push({ path: PLAYLIST_PATH, mode: "100644", type: "blob", content: JSON.stringify(montarPlaylist(), null, 2) + "\n" });
+
+      passo("Gravando...");
+      const novaArvore = await gh("/git/trees", { method: "POST", body: { base_tree: commitAtual.tree.sha, tree } });
+      const partes = [];
+      if (novos.length) partes.push(novos.length + " novo(s)");
+      if (excluidos.length) partes.push(excluidos.length + " excluído(s)");
+      const msg = "Gestor da TV: atualiza playlist" + (partes.length ? " (" + partes.join(", ") + ")" : "");
+      const commit = await gh("/git/commits", { method: "POST", body: { message: msg, tree: novaArvore.sha, parents: [ref.object.sha] } });
+
+      passo("Publicando...");
+      await gh("/git/refs/heads/" + BRANCH, { method: "PATCH", body: { sha: commit.sha, force: false } });
+
+      // limpa estado local
+      novos.forEach((s) => { delete s._novo; });
+      itens.forEach((s) => { delete s._solto; });
+      excluidos = [];
+      alterado = false;
+      progresso("Publicado! A TV atualiza sozinha em cerca de 3 a 5 minutos.", 100);
+      setStatus("Publicado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ". A TV atualiza sozinha em 3 a 5 min.", "ok");
+      setTimeout(() => $("progresso").classList.remove("on"), 6000);
+      render();
+    } catch (e) {
+      console.error(e);
+      $("progresso").classList.remove("on");
+      setStatus(explicarErro(e), "erro");
+      alert("Não foi possível publicar.\n\n" + explicarErro(e));
+    } finally {
+      publicando = false;
+      $("btnPublicar").disabled = !alterado;
+    }
+  }
+
+  // ======= INÍCIO =======
+  $("padrao").onchange = () => {
+    const v = parseInt($("padrao").value, 10);
+    if (v >= 3) padrao = v;
+    $("padrao").value = padrao;
+    marcarAlterado(); render();
+  };
+  $("btnPublicar").onclick = publicar;
+  $("btnSair").onclick = () => {
+    if (alterado && !confirm("Há alterações não publicadas que serão perdidas. Sair mesmo assim?")) return;
+    alterado = false;
+    localStorage.removeItem(TOKEN_KEY);
+    location.reload();
+  };
+  $("btnEntrar").onclick = async () => {
+    const t = $("tokenInput").value.trim();
+    if (!t) return;
+    token = t;
+    try {
+      await iniciar();
+      localStorage.setItem(TOKEN_KEY, t);
+      $("tokenInput").value = "";
+    } catch (e) {
+      token = "";
+    }
+  };
+  $("tokenInput").onkeydown = (e) => { if (e.key === "Enter") $("btnEntrar").click(); };
+
+  async function iniciar() {
+    try {
+      $("login").hidden = true;
+      $("app").hidden = false;
+      $("btnSair").hidden = false;
+      await carregar();
+    } catch (e) {
+      console.error(e);
+      $("app").hidden = true;
+      $("btnSair").hidden = true;
+      $("login").hidden = false;
+      setStatus(explicarErro(e), "erro");
+      throw e;
+    }
+  }
+
+  if (token) {
+    iniciar().catch(() => {});
+  } else {
+    $("login").hidden = false;
+    setStatus("Cadastre a chave de acesso para começar.");
+  }
+
+  // atualiza os avisos de "fora do horário" a cada minuto
+  setInterval(() => { if (!$("app").hidden && arrastando === null && !document.activeElement.matches("input")) render(); }, 60000);
+</script>
+</body>
+</html>

@@ -143,32 +143,104 @@
     return results.filter(Boolean);
   }
 
-  scanContent()
-    .then((found) => init(found))
+  // ======= PLAYLIST (gerada pelo gestor /upload) =======
+  // Se existir "playlist.json", ele manda: ordem, tempo de cada slide,
+  // ligado/desligado e agenda (datas, dias da semana, horário).
+  // Se não existir, volta ao modo antigo (varrer 01, 02, 03... em conteudo/).
+  const PLAYLIST_URL = "playlist.json";
+  let playlistStamp = null; // "atualizado" do playlist carregado
+
+  function typeOf(path) {
+    const ext = path.split(".").pop().toLowerCase();
+    return VIDEO_EXT_LIST.includes(ext) ? "video" : "image";
+  }
+
+  async function loadPlaylist() {
+    try {
+      const r = await fetch(PLAYLIST_URL + "?v=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return null;
+      const pl = await r.json();
+      if (!pl || !Array.isArray(pl.slides)) return null;
+      return pl;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function loadContent() {
+    const pl = await loadPlaylist();
+    if (pl) {
+      playlistStamp = pl.atualizado || null;
+      const padrao = Number(pl.padrao) || DEFAULT_DURATION / 1000;
+      return pl.slides
+        .filter((s) => s && s.arquivo && s.ativo !== false)
+        .map((s) => ({
+          type: typeOf(s.arquivo),
+          src: s.arquivo,
+          bg: DEFAULT_BG,
+          duration: (Number(s.tempo) || padrao) * 1000,
+          agenda: s,
+        }));
+    }
+    const found = await scanContent();
+    return found.map((f) => ({ type: f.type, src: f.src, bg: DEFAULT_BG, duration: DEFAULT_DURATION }));
+  }
+
+  // agenda: "inicio"/"fim" (AAAA-MM-DD), "dias" (0=dom ... 6=sáb),
+  // "horaInicio"/"horaFim" (HH:MM). Campo vazio = sem restrição.
+  function inSchedule(s, now) {
+    const a = s.agenda;
+    if (!a) return true;
+    const pad = (n) => String(n).padStart(2, "0");
+    const hoje = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+    if (a.inicio && hoje < a.inicio) return false;
+    if (a.fim && hoje > a.fim) return false;
+    if (Array.isArray(a.dias) && a.dias.length > 0 && a.dias.length < 7 && !a.dias.includes(now.getDay())) return false;
+    const hora = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    if (a.horaInicio && a.horaFim) {
+      if (a.horaInicio <= a.horaFim) {
+        if (hora < a.horaInicio || hora >= a.horaFim) return false;
+      } else if (hora < a.horaInicio && hora >= a.horaFim) {
+        return false; // janela que vira a meia-noite (ex.: 22:00 a 02:00)
+      }
+    } else if (a.horaInicio && hora < a.horaInicio) {
+      return false;
+    } else if (a.horaFim && hora >= a.horaFim) {
+      return false;
+    }
+    return true;
+  }
+
+  loadContent()
+    .then((list) => init(list))
     .catch((err) => {
       console.error(err);
-      showError("Erro ao escanear a pasta \"conteudo\".<br><br>" + err.message);
+      showError("Erro ao carregar o conteúdo.<br><br>" + err.message);
     });
 
-  function init(found) {
-    if (found.length === 0) {
+  function init(list) {
+    if (list.length === 0) {
       showError(
-        "Nenhum arquivo encontrado na pasta \"conteudo\".<br>" +
-        "Os nomes precisam seguir o padrão 01.png, 02.mp4, 03.jpg..."
+        "Nenhum slide ativo.<br>" +
+        "Adicione imagens pelo gestor (/upload) ou na pasta \"conteudo\"."
       );
       return;
     }
-
-    slides = found.map((f) => ({
-      type: f.type,
-      src: f.src,
-      bg: DEFAULT_BG,
-      duration: DEFAULT_DURATION,
-    }));
-
+    slides = list;
     buildSlides();
     startWhenReady();
   }
+
+  // Confere a cada 2 min se o gestor publicou mudança; se sim, recarrega.
+  // Assim a TV atualiza poucos minutos depois de clicar "Publicar".
+  setInterval(async () => {
+    if (playlistStamp === null) return;
+    const pl = await loadPlaylist();
+    if (pl && pl.atualizado && pl.atualizado !== playlistStamp) {
+      console.log("Playlist mudou - recarregando");
+      location.reload();
+    }
+  }, 1000 * 60 * 2);
 
   // ======= ROBUSTEZ CONTRA FALHA DE CONEXÃO =======
   // Antes: se uma imagem falhava ao baixar (Wi-Fi oscilou), o slide ficava
@@ -196,6 +268,7 @@
 
   function isPlayable(i) {
     const s = slides[i];
+    if (!inSchedule(s, new Date())) return false;
     if (s.type === "video") return !s.broken;
     const img = slideEls[i].querySelector("img");
     return img.complete && img.naturalWidth > 0;
@@ -212,7 +285,7 @@
   // espera ter pelo menos um slide pronto antes de começar
   function startWhenReady() {
     const first = nextPlayable(slides.length - 1); // começa testando o índice 0
-    if (first === -1) { setTimeout(startWhenReady, 1000); return; }
+    if (first === -1) { setTimeout(startWhenReady, 1500); return; }
     current = first;
     activate(first);
   }
@@ -327,6 +400,14 @@
     try {
       const prev = current;
       const next = nextPlayable(prev);
+
+      // nenhum slide pode ser exibido agora (ex.: todos fora do horário):
+      // tira o atual da tela (fica só o relógio) e espera algum ficar disponível
+      if (next === -1 && !isPlayable(prev)) {
+        deactivate(prev);
+        startWhenReady();
+        return;
+      }
 
       // nenhum outro slide pronto (ou só existe um): fica no atual e tenta de novo depois
       if (next === -1 || next === prev) {
