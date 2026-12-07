@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "atualizado": "2026-12-04T18:11:50.257Z",
+  "atualizado": "2026-12-07T20:20:47.169Z",
   "padrao": 18,
   "slides": [
     {
@@ -55,20 +55,8 @@
       "ativo": true
     },
     {
-      "arquivo": "conteudo/12.png",
-      "ativo": false
-    },
-    {
-      "arquivo": "conteudo/13.png",
-      "ativo": false
-    },
-    {
       "arquivo": "conteudo/14.png",
       "ativo": true
-    },
-    {
-      "arquivo": "conteudo/15.png",
-      "ativo": false
     }
   ]
 }
