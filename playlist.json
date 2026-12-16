@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "atualizado": "2026-12-07T20:20:47.169Z",
+  "atualizado": "2026-12-16T17:28:36.339Z",
   "padrao": 18,
   "slides": [
     {
@@ -57,6 +57,11 @@
     {
       "arquivo": "conteudo/14.png",
       "ativo": true
+    },
+    {
+      "arquivo": "conteudo/20261216-142817-1-natal-tia-ro.jpg",
+      "ativo": true,
+      "tempo": 30
     }
   ]
 }
