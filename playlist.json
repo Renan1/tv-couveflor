@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "atualizado": "2026-12-17T16:25:04.244Z",
+  "atualizado": "2026-12-17T16:44:21.598Z",
   "padrao": 18,
   "slides": [
     {
@@ -55,14 +55,19 @@
       "ativo": true
     },
     {
+      "arquivo": "conteudo/20261216-142817-1-natal-tia-ro.jpg",
+      "ativo": true,
+      "tempo": 30,
+      "fim": "2026-12-26"
+    },
+    {
       "arquivo": "conteudo/14.png",
       "ativo": true,
       "fim": "2026-12-26"
     },
     {
-      "arquivo": "conteudo/20261216-142817-1-natal-tia-ro.jpg",
+      "arquivo": "conteudo/20261217-134226-2-imagemgerada-1797525723462.jpg",
       "ativo": true,
-      "tempo": 30,
       "fim": "2026-12-26"
     }
   ]
