@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "atualizado": "2026-12-17T16:44:21.598Z",
+  "atualizado": "2026-12-28T14:11:08.269Z",
   "padrao": 18,
   "slides": [
     {
@@ -12,13 +12,13 @@
       "ativo": true
     },
     {
-      "arquivo": "conteudo/03.png",
-      "ativo": true
-    },
-    {
       "arquivo": "conteudo/04.png",
       "ativo": true,
       "tempo": 10
+    },
+    {
+      "arquivo": "conteudo/11.png",
+      "ativo": true
     },
     {
       "arquivo": "conteudo/05.png",
@@ -51,24 +51,20 @@
       "tempo": 15
     },
     {
-      "arquivo": "conteudo/11.png",
+      "arquivo": "conteudo/03.png",
       "ativo": true
     },
     {
-      "arquivo": "conteudo/20261216-142817-1-natal-tia-ro.jpg",
+      "arquivo": "conteudo/20261228-110652-1-16.jpg",
       "ativo": true,
-      "tempo": 30,
-      "fim": "2026-12-26"
+      "fim": "2027-01-05"
     },
     {
-      "arquivo": "conteudo/14.png",
+      "arquivo": "conteudo/20261228-111033-2-imagemgerada-1798467018382.jpg",
       "ativo": true,
-      "fim": "2026-12-26"
-    },
-    {
-      "arquivo": "conteudo/20261217-134226-2-imagemgerada-1797525723462.jpg",
-      "ativo": true,
-      "fim": "2026-12-26"
+      "tempo": 15,
+      "inicio": "2026-12-30",
+      "fim": "2027-01-25"
     }
   ]
 }
