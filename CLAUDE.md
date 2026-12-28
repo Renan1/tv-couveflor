@@ -53,6 +53,15 @@ done &
 - `--password-store=basic` evita o pedido de senha do chaveiro. `--autoplay-policy=no-user-gesture-required` era só pra música (opcional).
 - TV: LG com painel nativo **1360x768** (modo preferido no EDID). Testar `1360x768@60Hz` no lugar de 1920x1080 se houver corte/zoom. Se o overscan persistir, renomear a entrada HDMI para "PC" / "Just Scan" nas configs da TV.
 
+## Botão "Arrumar TV" no computador do Caixa (`botao-caixa/`)
+Ícone na área de trabalho do Windows que conserta o Raspberry por SSH, sem senha e sem o operador ver terminal.
+- 1º clique: reaplica a resolução, fecha o Chromium e espera o `while true` do autostart reabrir. 2º clique em até 10 min: reinicia o Pi. Pi sem resposta: a janela manda tirar da tomada.
+- `INSTALAR-NO-CAIXA.bat` + `instalar.ps1`: rodam uma vez no Caixa (pede a senha do Pi). `botao.ps1`: o que o ícone abre. `arrumar-tv.sh`: vai para `~/tv/` no Pi.
+- Resolução e saída HDMI são lidas do autostart (sem valor duplicado). A chave do Caixa só roda esse script (`restrict,command=` no `authorized_keys`).
+- Cada clique fica em `~/tv/arrumar.log` no Pi, com avisos de fonte fraca e falta de internet.
+- Instalar **antes** de ativar o modo somente leitura (Overlay). Se regravar o cartão do Pi, reinstalar.
+- Testado só em ambiente simulado; falta testar no Windows do Caixa e no Pi de verdade.
+
 ## Problemas conhecidos / lições
 - **Resolução voltava a cada reboot**: `wlr-randr` manual não persiste; por isso o loop de tentativas no autostart. Alternativa extra: `video=HDMI-A-1:1920x1080@60` no fim da linha única de `/boot/firmware/cmdline.txt`.
 - **Chromium abrindo em janela pequena (sem kiosk)**: havia instância antiga; resolvido com `pkill` + remoção de `Singleton*` no início do autostart. Se voltou a dar "pau de resolução" depois disso, pedir foto da TV + saída de `wlr-randr` logo após o boot.

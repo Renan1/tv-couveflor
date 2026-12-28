@@ -1,0 +1,20 @@
+BOTAO "ARRUMAR TV" - instalacao (uma vez so, uns 5 minutos)
+
+1. No computador do Caixa, entre com o usuario do Windows que o operador usa.
+2. Copie esta pasta pra la (se veio em ZIP: botao direito > Extrair tudo).
+3. Com a TV e o Raspberry ligados, abra INSTALAR-NO-CAIXA.bat.
+4. Digite a senha do Raspberry quando pedir (pode pedir duas vezes).
+5. Apareceu "INSTALADO"? Clique no icone "Arrumar TV" olhando a TV, pra testar.
+
+O QUE O OPERADOR FAZ
+- TV com problema: clica no icone e espera a janela dizer PRONTO.
+- Nao resolveu: clica de novo (em ate 10 min). O Raspberry reinicia, leva uns 2 min.
+- Se o Raspberry nao responder, a janela explica como tirar da tomada e religar.
+
+HISTORICO DOS CLIQUES (pra saber o que mais acontece)
+No Raspberry: cat ~/tv/arrumar.log
+
+DESINSTALAR
+No Caixa: apague o icone e a pasta %LOCALAPPDATA%\ArrumarTV
+No Raspberry: sudo rm /etc/sudoers.d/arrumar-tv ; rm -r ~/tv
+e apague a linha que termina em "arrumar-tv" de ~/.ssh/authorized_keys

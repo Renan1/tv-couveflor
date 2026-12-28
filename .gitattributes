@@ -1,0 +1,2 @@
+# Mantém os bytes exatos: .bat/.ps1 precisam de CRLF (e BOM) no Windows e o .sh precisa de LF no Raspberry
+botao-caixa/* -text
